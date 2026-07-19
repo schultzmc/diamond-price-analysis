@@ -1,0 +1,204 @@
+---
+title: "Final Project"
+author: "Madison Schultz, Karina Yousuf, Paridhi Singh"
+date: "2025-06-04"
+output: pdf_document
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+```{r}
+#setting the seed for randomization
+set.seed(6042025)
+```
+
+
+## Part 1
+
+### 1)
+```{r}
+#importing the data set
+library(readr)
+diamonds <- read_csv("Diamonds Prices2022.csv")
+
+#generating a random sample with length of 1000 entries
+diamonds <- diamonds[sample(nrow(diamonds), 1000),]
+diamonds <- diamonds[-1]
+diamonds
+```
+
+
+## 2)
+```{r}
+knitr::kable(summary(diamonds))
+
+str(diamonds)
+```
+Carat has a right skewed
+
+### Representing the Continuous Variables
+```{r, out.width = "50%"}
+hist(diamonds$carat)
+```
+Carat is right skewed
+
+```{r, out.width = "50%"}
+hist(diamonds$depth)
+```
+It has a normal distribution
+
+```{r, out.width = "50%"}
+hist(diamonds$table)
+```
+Table is right skewed
+
+```{r, out.width = "50%"}
+hist(diamonds$price)
+```
+Price is right skewed
+
+```{r, out.width = "50%"}
+hist(diamonds$x)
+```
+X is normal with a slight right skew
+
+```{r, out.width = "50%"}
+hist(diamonds$y)
+```
+y is normal with a slight right skew
+```{r, out.width = "50%"}
+hist(diamonds$z)
+```
+z is normal with a slight right skew
+
+```{r, out.width = "50%"}
+barplot(table(diamonds$cut))
+```
+Cut has a normal with a slight right skew
+```{r, out.width = "50%"}
+barplot(table(diamonds$color))
+```
+Color has a normal distribution
+```{r, out.width = "50%"}
+barplot(table(diamonds$clarity))
+```
+Clarity has a bimodal distribution
+
+### 3)
+```{r}
+require(graphics)
+numeric_df <- diamonds[sapply(diamonds, is.numeric)]
+#showing the correlation of the different variables
+pairs(numeric_df, main = "diamonds correlation", gap = 1/4)
+
+print(cor(numeric_df))
+```
+Carat is correlated to price, x, y, and z. Depth is not correlated to any other variables. Table is also not correlated to any of the variables. Price is correlated to carat, x, y, and z. X is correlated to carat, price, y, and z. Y is correlated to carat, price, x, and z. Z is correlated to carat, price, x, and y.
+
+### 4)
+```{r}
+model <- lm(price ~ . , data = diamonds)
+summary(model)
+
+```
+The residual standard error is very high. The mutiple r-squared and adjusted r-squared is also high.
+
+## 5)
+Because the model has some overfitting and mutlicollinearity with can be seen when looking at the correlation. Since some of the independent variables are not correlated with the dependent variable and the indepedent variables are correlated to each other. This leads to the model not being the best fit which can be seen in the very high standard errors in the coefficient section and the residual standard error. 
+
+
+
+# Part 2
+
+## 1)
+```{r}
+slr_model <- lm(price ~ carat, data = diamonds)
+```
+
+## 2)
+```{r}
+summary(slr_model)
+```
+The intercept term means that when carat is 0 then the price is -2253.27. The p-value is less than $\alpha = 0.05$ meaning that you reject the null hypothesis so that $\beta_0$ is statistically significant to the model. The carat estimate means that when carat increases by 1 price increases by 7755.31. The p-value is less than $\alpha = 0.05$ meaning that you reject the null hypothesis so that $\beta_1$ is statistically significant to the model.
+
+Mutiple R-squard is 85.84% which is the amount of variance that is explained by the model. Adjusted R-squared is 85.83% meaning that is the amount of variance explained by the model adjusted for the number of variables in the model. The overall p-value is less than $\alpha = 0.05$ meaning that you reject the null hypothesis so at least one predictor is statistically significant to the model. 
+
+
+```{r, out.width = "50%"}
+#Confidence interval
+confint(slr_model, "carat", level = 0.95)
+
+new2 <- data.frame(carat = mean(diamonds$carat))
+
+#Prediction interval
+predict(slr_model, new2, interval = "prediction", level = 0.95)
+
+#Plot
+plot(slr_model)
+```
+
+Since on the Residuals vs Fitted values graph the red line is not flat it violates linearity. It also violates homodescasity because the residuals spread around the line, increasing/decreasing
+
+## 3)
+```{r, out.width = "50%"}
+model_transpred <- lm(price ~ log(carat), diamonds)
+summary(model_transpred)
+plot(model_transpred)
+```
+Continuing to transform the model to make it fit better.
+
+## 4)
+```{r, out.width = "50%"}
+model_transresp <- lm(log(price) ~ log(carat), data = diamonds)
+summary(model_transresp)
+plot(model_transresp)
+```
+When transforming the model the standard errors of the coefficients and residual standard error are much lower meaning that they are a better model. The mutiple R-squared and Adjusted R-squared are higher and equal meaning that more of the variance is explained by the model. 
+
+
+
+## 5)
+```{r}
+model_transresp <- lm(log(price) ~ log(carat) + cut + clarity + color + x, data = diamonds)
+summary(model_transresp)
+```
+
+When you add cut, clarity, color, and x to the model of log(price) ~ log(carat) the adjusted R squared increases. When you add any of the other variables then the adjusted R squared does not increase. 
+
+## 6)
+During this part we transformed the model in order to lower the errors and also raise the R-squared. We did this in order to make the model fit better and also to meet the assumptions that are being made when you make the model. As the model was fitted to meet the assumptions the model became more accurate and a better fit. 
+
+## Part 3
+
+### 1)
+```{r}
+start_model <- lm(price ~ 1, data = diamonds)
+step(start_model, direction = "forward", scope = formula(model))
+```
+It started with the null model and continued to add different variables that lowed the AIC value. The AIC value started at 16550.86 and ended at 13905.76. It ended with the variables carat, clarity, color, x, cut, y, depth, and z. 
+
+### 2)
+```{r}
+final_model <- lm(formula = price ~ carat + clarity + color + x + cut + y + 
+    depth + z, data = diamonds)
+library(car)
+vif(final_model)
+```
+From this carat, x, and y have multicollinearity because their VIF is greater than 5. 
+
+### 3)
+```{r}
+final_model <- lm(formula = price ~ clarity + color + cut + 
+    depth + z, data = diamonds)
+
+confint(final_model, c("depth", "z"), level = 0.95)
+
+new2 <- data.frame(clarity = "SI2", color = "E", cut = "Ideal", depth = mean(diamonds$depth), z = mean(diamonds$z))
+
+predict(final_model, new2, interval = "prediction", level = 0.95)
+```
+
+### 4)
+In summary, when using tests such as AIC and VIF to test for multicollinearity. The best model to use is with the predictors clarity, color, cut, depth, and z. By running all of these different statistical tests and running the statisitcal analysis were able to look at different ways in order to fit this dataset in a good mutiple linear regression model. These tests were used to get rid of overfitting and mutilcollinearity and to get the model to meet the assumptions that are made when you make the model. 
